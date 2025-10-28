@@ -1,26 +1,61 @@
 import socket
 import threading
 
+# GLobal list to track all connected clients
+clients = []
+clients_lock = threading.Lock() # For thread safety
+
+def broadcast_message(message, sender_socket=None):  # Broadcast function
+    """Send message to all connected clients except sender"""
+    with clients_lock:
+        # Create a copy to avoid issues during iteration
+        clients_copy = clients.copy()
+    
+    for client in clients_copy:
+        # Don't send the message back to the sender
+        if client != sender_socket:
+            try:
+                client.send(message.encode("utf-8"))
+            except:
+                # Remove broken connections
+                with clients_lock:
+                    if client in clients:
+                        clients.remove(client)
 
 def handle_client(client_socket, addr):
     #Handles communication with a connected client.
     try:
+        # Add client to list
+        with clients_lock:
+            clients.append(client_socket)
+         
+        # Notify all that a new user has joined   
+        broadcast_message(f"User {addr[1]} joined the chat!", client_socket)
         while True:
             # Receive and decode client messages
             request = client_socket.recv(1024).decode("utf-8")
             if request.lower() == "close":
                 client_socket.send("closed".encode("utf-8"))
                 break
-            print(f"Received from {addr[0]}:{addr[1]}: {request}")
-            # Send response back to client
-            response = "accepted"
-            client_socket.send(response.encode("utf-8"))
+            
+            print(f"Received from {addr}: {request}")
+            
+            # Broadcast message
+            broadcast_message(f"User {addr[1]}: {request}", client_socket)
+            
     except Exception as e:
-        print(f"Error when handling client {addr[0]}:{addr[1]}: {e}")
+        print(f"Error: {addr[0]}:{addr[1]}: {e}")
     finally:
+        # Remove client from list
+        with clients_lock:
+            if client_socket in clients:
+                clients.remove(client_socket)
+        
+        # Broadcast that user has left
+        broadcast_message(f"User {addr[1]} left the chat!")
+        
         client_socket.close()
-        print(f"Connection to client {addr[0]}:{addr[1]} closed")
-
+        print(f"Connection to {addr} closed")
 
 def run_server():
     #Starts the TCP server and listens for incoming connections.

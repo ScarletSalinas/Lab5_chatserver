@@ -3,7 +3,7 @@ import threading
 
 
 def handle_client(client_socket, addr):
-    """Handles communication with a connected client."""
+    #Handles communication with a connected client.
     try:
         while True:
             # Receive and decode client messages
@@ -23,7 +23,7 @@ def handle_client(client_socket, addr):
 
 
 def run_server():
-    """Starts the TCP server and listens for incoming connections."""
+    #Starts the TCP server and listens for incoming connections.
     server_ip = "127.0.0.1"  # Server IP address
     port = 8000  # Server port number
 

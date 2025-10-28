@@ -1,5 +1,15 @@
 import socket
+import threading
 
+def receive_messages(client_socket): # Function to recieve messages in background
+    while True:
+        try:
+            response = client_socket.recv(1024).decode("utf-8")
+            if response.lower() == "closed":
+                break
+            print(f"\n{response}\nEnter message: ", end="")
+        except:
+            break
 
 def run_client():
     # create a socket object
@@ -7,10 +17,18 @@ def run_client():
 
     server_ip = "127.0.0.1"  # replace with the server's IP address
     server_port = 8000  # replace with the server's port number
+    
     # establish connection with server
     client.connect((server_ip, server_port))
 
     try:
+        # Start thread to receive messages
+        receive_thread = threading.Thread(target=receive_messages, args=(client,))
+        receive_thread.daemon = True
+        receive_thread.start()
+        
+        print("Connected to chat! Type messages and press Enter.")
+        
         while True:
             # get input message from user and send it to the server
             msg = input("Enter message: ")
@@ -32,6 +50,5 @@ def run_client():
         # close client socket (connection to the server)
         client.close()
         print("Connection to server closed")
-
 
 run_client()
